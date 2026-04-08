@@ -1,0 +1,47 @@
+from fastapi import FastAPI, HTTPException, Depends
+from pydantic import BaseModel
+from typing import List, Optional
+from datetime import date
+import uuid
+
+app = FastAPI(title="Molecular LIMS API")
+
+# --- Pydantic Models (Data Validation) ---
+class SampleCreate(BaseModel):
+    patient_id: str
+    sample_type: str # e.g., "Blood", "Swab"
+    collection_date: date
+
+class SampleResponse(SampleCreate):
+    sample_id: str
+    status: str
+
+# --- Mock Database ---
+# In a real app, replace this with SQLAlchemy and PostgreSQL
+mock_db = []
+
+# --- API Endpoints ---
+@app.post("/api/accession", response_model=SampleResponse)
+def accession_sample(sample: SampleCreate):
+    """
+    Accession a new molecular sample into the laboratory.
+    Generates a unique sample ID for barcode generation.
+    """
+    # Generate a unique laboratory accession number
+    new_sample_id = f"MOL-{uuid.uuid4().hex[:8].upper()}"
+    
+    new_sample = {
+        "sample_id": new_sample_id,
+        "patient_id": sample.patient_id,
+        "sample_type": sample.sample_type,
+        "collection_date": sample.collection_date,
+        "status": "Received"
+    }
+    
+    mock_db.append(new_sample)
+    return new_sample
+
+@app.get("/api/samples", response_model=List[SampleResponse])
+def get_samples():
+    """Retrieve all samples currently in the lab."""
+    return mock_db
